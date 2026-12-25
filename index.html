@@ -261,6 +261,7 @@ details p{padding:0 0 22px;max-width:66ch}
 .form input,.form select,.form textarea{font:16px/1.4 "Instrument Sans",sans-serif;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:6px;padding:11px 12px;width:100%;min-height:48px}
 .form textarea{min-height:130px;resize:vertical}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+#cst{font-weight:500}#cst:empty{display:none}.fine{font-size:13.5px}.go:disabled{opacity:.6;cursor:default}
 #draft{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:2px solid var(--ink);border-radius:6px;padding:16px;margin:0;font:16px/1.5 "Instrument Sans",sans-serif}
 .acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.acts .go{margin-top:0}
 @media(max-width:820px){.lead>div,.split{grid-template-columns:1fr}.lead>div{padding-bottom:10px}.lead img{max-height:44vh}.rows li,.apps li,.pair{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr}.posts{grid-template-columns:1fr}.posts li+li{border-left:0;border-top:1px solid #14151a40;padding-left:0}.lead{padding-top:92px}}
@@ -342,12 +343,14 @@ details p{padding:0 0 22px;max-width:66ch}
 <h2>Two knobs</h2><p>That's the whole idea of the machine. The belt drive changes the rpm smoothly. The poles change in steps. Between them they can cover a wide range of frequencies without asking the shaft for extreme speeds.</p><a class="go" href="#drive">Turn the knobs</a></article></div>
 
 <div class="page" id="contact" data-t="Contact" hidden>
-<section class="sec" style="padding-top:120px"><div class="split" style="align-items:start"><div><h2 style="font-size:clamp(30px,3.5vw,46px)">Request a private consultation.</h2><p>Tell us what frequency comes in, what you need out, and what's on the other end.</p><p>Email us at <a href="mailto:yetrabett@outlook.com">yetrabett@outlook.com</a>, or fill this in and we'll write the email for you to send.</p></div>
-<form class="form" id="cform"><div class="pair"><label>Your name<input id="c-name" name="name" autocomplete="name" required></label><label>Organisation<input id="c-place" name="place" autocomplete="organization"></label></div>
+<section class="sec" style="padding-top:120px"><div class="split" style="align-items:start"><div><h2 style="font-size:clamp(30px,3.5vw,46px)">Request a private consultation.</h2><p>Tell us what frequency comes in, what you need out, and what's on the other end.</p><p>Email us at <a href="mailto:yetrabett@outlook.com">yetrabett@outlook.com</a>, or use this form and we'll reply to the address you give.</p></div>
+<form class="form" id="cform"><div class="pair"><label>Your name<input id="c-name" name="name" autocomplete="name" required></label><label>Your email<input id="c-mail" name="email" type="email" autocomplete="email" required></label></div>
+<label>Organisation<input id="c-place" name="place" autocomplete="organization"></label>
 <label>What is it for?<select id="c-use"><option>Railways</option><option>Linking separate grids</option><option>Renewable energy</option><option>Aircraft and test benches</option><option>Heavy industry</option><option>Motor speed control</option><option>Something else</option></select></label>
 <div class="pair"><label>Frequency in<input id="c-in" placeholder="50 Hz"></label><label>Frequency out<input id="c-out" placeholder="60 Hz"></label></div>
-<label>Anything else<textarea id="c-msg"></textarea></label><div class="acts"><button class="go" type="submit">Write the email</button></div>
-<div id="cres" hidden><pre id="draft"></pre><div class="acts" style="margin-top:14px"><button class="go" type="button" id="ccopy">Copy email</button><a id="cmail" href="mailto:yetrabett@outlook.com">Open in your mail app</a><span id="cok" role="status"></span></div></div></form></div></section></div>
+<label>Anything else<textarea id="c-msg"></textarea></label><input type="checkbox" id="c-bot" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="display:none"><div class="acts"><button class="go" type="submit" id="csend">Send request</button></div>
+<p id="cst" role="status"></p><p class="fine">Your message reaches us through Web3Forms, a form delivery service.</p>
+<div id="cres" hidden><p style="margin-bottom:12px">Here is your message as an email, so you can send it yourself.</p><pre id="draft"></pre><div class="acts" style="margin-top:14px"><button class="go" type="button" id="ccopy">Copy email</button><a id="cmail" href="mailto:yetrabett@outlook.com">Open in your mail app</a><span id="cok" role="status"></span></div></div></form></div></section></div>
 
 <style>
 .sec,.uses,.page,footer{font-size:15px;line-height:1.55}
@@ -465,9 +468,20 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');i
 $('menu').addEventListener('click',()=>$('menu').setAttribute('aria-expanded',head.classList.toggle('open')));
 route();
 
-/* ---------- contact: writes an email for the visitor to send ---------- */
-$('cform').addEventListener('submit',e=>{e.preventDefault();const v=i=>$(i).value.trim();
- const sub='S2CF enquiry: '+v('c-use'),body=['Hello Yetrabett,','','I\'m '+v('c-name')+(v('c-place')?' from '+v('c-place'):'')+'. I\'m interested in S2CF for: '+v('c-use').toLowerCase()+'.',v('c-in')||v('c-out')?'Frequency in: '+(v('c-in')||'not sure yet')+'. Frequency out: '+(v('c-out')||'not sure yet')+'.':'',v('c-msg'),'','Thank you,',v('c-name')].filter((x,i,a)=>x||a[i-1]).join('\n');
+/* ---------- contact: sends through Web3Forms, and offers the email to copy if that fails ---------- */
+const FORM_KEY='0ff82df3-4028-4063-ab81-304d759f5bb6';
+$('cform').addEventListener('submit',async e=>{e.preventDefault();const v=i=>$(i).value.trim(),btn=$('csend');if(btn.disabled)return;
+ const sub='S2CF consultation request: '+v('c-use'),fi=v('c-in')||'not given',fo=v('c-out')||'not given';
+ $('cres').hidden=true;$('cst').textContent='';btn.disabled=true;btn.textContent='Sending\u2026';
+ let ok=false;const stop=new AbortController(),late=setTimeout(()=>stop.abort(),15000);
+ try{if(!FORM_KEY)throw 0;
+  const r=await fetch('https://api.web3forms.com/submit',{method:'POST',signal:stop.signal,headers:{'Content-Type':'application/json',Accept:'application/json'},
+   body:JSON.stringify({access_key:FORM_KEY,subject:sub,name:v('c-name'),email:v('c-mail'),organisation:v('c-place')||'not given',use:v('c-use'),frequency_in:fi,frequency_out:fo,message:v('c-msg')||'(none)',botcheck:$('c-bot').checked})});
+  ok=r.ok&&(await r.json()).success===true}catch(x){}
+ clearTimeout(late);btn.disabled=false;btn.textContent='Send request';
+ if(ok){$('cst').textContent='Thank you, your request has been sent. We\u2019ll reply to '+v('c-mail')+'.';e.target.reset();return}
+ const body=['Hello Yetrabett,','','I\'m '+v('c-name')+(v('c-place')?' from '+v('c-place'):'')+'. I\'m interested in S2CF for: '+v('c-use').toLowerCase()+'.','Frequency in: '+fi+'. Frequency out: '+fo+'.',v('c-msg'),'','Thank you,',v('c-name'),v('c-mail')].filter((x,i,a)=>x||a[i-1]).join('\n');
+ $('cst').textContent='Sorry, that didn\u2019t send.';
  $('draft').textContent='To: yetrabett@outlook.com\nSubject: '+sub+'\n\n'+body;$('cmail').href='mailto:yetrabett@outlook.com?subject='+encodeURIComponent(sub)+'&body='+encodeURIComponent(body);$('cok').textContent='';$('cres').hidden=false;$('cres').scrollIntoView({block:'nearest'})});
 $('ccopy').addEventListener('click',()=>navigator.clipboard.writeText($('draft').textContent).then(()=>$('cok').textContent='Copied',()=>$('cok').textContent='Select the text above to copy it'));
 
